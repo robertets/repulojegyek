@@ -54,6 +54,8 @@ label.tg input{width:20px;height:20px;accent-color:var(--deal)}
 .pt{display:grid;line-height:1.15}
 .pt small{font-size:14px;font-weight:600;color:var(--ink);margin-top:3px}
 .arr{align-self:flex-start;margin-top:5px}
+.wx{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:13px;color:var(--muted);white-space:nowrap}
+.wx b{font-weight:700;font-size:14px;padding:1px 8px;border-radius:999px;color:#fff;background:var(--tc)}
 .code{font:700 30px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em}
 .arr{color:var(--muted);font-size:20px}
 .city{font-weight:600}
@@ -125,6 +127,13 @@ const fMonth = s => toDate(s).toLocaleDateString("hu-HU", {year:"numeric", month
 let money = v => String(v);
 const nights = (a, b) => Math.round((toDate(b) - toDate(a)) / 864e5);
 
+function wx(w) {
+  if (!w || typeof w.t !== "number") return "";
+  const t = Math.round(w.t);
+  const c = t <= 0 ? "#3b7fd4" : t < 10 ? "#4f9fb8" : t < 18 ? "#5aa469" : t < 25 ? "#c4830a" : "#e5603a";
+  return `<span class="wx" title="Jelenlegi időjárás a frissítés idején"><b style="--tc:${c}">${t} °C</b>${esc(w.d || "")} · most</span>`;
+}
+
 function stays(f) {
   const ls = (Array.isArray(f.stays) ? f.stays : []).filter(s => /^https:\/\//.test(s.u || ""));
   if (!f.ret || !ls.length) return "";
@@ -164,7 +173,7 @@ function render() {
     const link = /^https:\/\//.test(f.link || "") ? f.link : "";
     const when = f.ret ? `${fDay(f.dep)} → ${fDay(f.ret)} · ${nights(f.dep, f.ret)} éj` : `${fDay(f.dep)} · csak oda`;
     html += `<article class="t${f.why ? " deal" : ""}"><div class="main">
-      <div class="route"><span class="pt"><span class="code">${esc(f.o)}</span><small>${esc(f.on || f.o)}</small></span><span class="arr">→</span><span class="pt"><span class="code">${esc(f.d)}</span><small>${esc(f.dn)}</small></span></div>
+      <div class="route"><span class="pt"><span class="code">${esc(f.o)}</span><small>${esc(f.on || f.o)}</small></span><span class="arr">→</span><span class="pt"><span class="code">${esc(f.d)}</span><small>${esc(f.dn)}</small>${wx(f.wx)}</span></div>
       <div class="meta"><span class="when">${esc(when)}</span>${f.fl ? `<span>${esc(f.fl)}</span>` : ""}<span>${f.src === "ryanair" ? "Ryanair" : "Aviasales"}</span>${st.w === "*" ? `<span>${esc(f.w)}</span>` : ""}</div>
       </div><div class="stub">
       <span class="price">${esc(money(f.p))}</span>

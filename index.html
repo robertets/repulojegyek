@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olcsó repülőjegyek</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical, quick to scan, a shared deals board for two colleagues.
+   IDEA: a stack of boarding-pass stubs: big airport codes, a torn perforation, the price as the stub.
+   PICTURE: the ticket list itself, under a sky band with today's best fare as the headline figure.
+   COLOUR and TYPE: sky blue band, white paper tickets, coral "deal" stamp; Barlow Condensed codes + Barlow text.
+   LAYOUT: band with title and key figures, sticky-free control row, then a single column of tickets. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef3f8,#0b1520);--paper:light-dark(#ffffff,#13212f);--ink:light-dark(#0e1c2b,#e8eef5);
+  --muted:light-dark(#5b6b7c,#93a4b6);--line:light-dark(#d9e2ec,#22374b);
+  --sky:light-dark(#1167b1,#0d4f8a);--skyink:#ffffff;--deal:light-dark(#e8452c,#ff6a4f);--dealbg:light-dark(#fff0ec,#3a1a14);
+  --chip:light-dark(#e3edf7,#1a2c3e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+.top{background:var(--sky);color:var(--skyink)}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 6px;text-wrap:balance}
+.sub{margin:0;opacity:.85}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:22px}
+.fig2{background:rgba(255,255,255,.12);border-radius:12px;padding:12px 16px}
+.fig2 b{display:block;font:700 30px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.fig2 span{font-size:14px;opacity:.9}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
+.seg{display:inline-flex;background:var(--chip);border-radius:999px;padding:3px}
+.seg button,.chips button{font:600 15px Barlow,sans-serif;border:0;background:none;color:var(--ink);min-height:40px;padding:0 16px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sky);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.chips button{background:var(--chip);font-weight:500;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+input[type=search]{font:16px Barlow,sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);flex:1 1 200px}
+label.tg{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:500;cursor:pointer}
+label.tg input{width:20px;height:20px;accent-color:var(--deal)}
+:focus-visible{outline:3px solid var(--deal);outline-offset:2px}
+.month{font:700 20px "Barlow Condensed",sans-serif;color:var(--muted);margin:22px 0 8px}
+.list{display:grid;gap:10px}
+.t{display:grid;grid-template-columns:minmax(0,1fr) auto;background:var(--paper);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(15,40,70,.06)}
+.t .main{padding:14px 18px;display:grid;gap:4px}
+.route{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.pt{display:grid;line-height:1.15}
+.pt small{font-size:14px;font-weight:600;color:var(--ink);margin-top:3px}
+.arr{align-self:flex-start;margin-top:5px}
+.code{font:700 30px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em}
+.arr{color:var(--muted);font-size:20px}
+.city{font-weight:600}
+.meta{color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.when{font-weight:600;color:var(--ink)}
+.stub{border-left:2px dashed var(--line);padding:14px 18px;display:grid;align-content:center;justify-items:end;gap:6px;min-width:150px;position:relative}
+.stub::before,.stub::after{content:"";position:absolute;left:-9px;width:16px;height:16px;border-radius:50%;background:var(--bg)}
+.stub::before{top:-8px}.stub::after{bottom:-8px}
+.price{font:700 30px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.t.deal .price{color:var(--deal)}
+.stamp{display:inline-block;background:var(--dealbg);color:var(--deal);font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;text-align:right}
+.book{font-weight:600;color:var(--sky);text-decoration:none;white-space:nowrap;min-height:32px;display:inline-flex;align-items:center}
+:root[data-theme=dark] .book{color:#7fb8ec}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .book{color:#7fb8ec}}
+.book:hover{text-decoration:underline}
+.stay{grid-column:1/-1;border-top:1px solid var(--line);padding:10px 18px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:14px}
+.stay b{font-weight:600;margin-right:2px}
+.stay a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;background:var(--chip);color:var(--ink);text-decoration:none;font-weight:500}
+.stay a:hover{background:var(--sky);color:#fff}
+.low{font-size:13px;color:var(--muted);white-space:nowrap}
+.note{background:var(--paper);border-radius:14px;padding:24px;color:var(--muted)}
+.foot{color:var(--muted);font-size:14px;margin-top:28px}
+@media(max-width:600px){.t{grid-template-columns:1fr}.stub{border-left:0;border-top:2px dashed var(--line);justify-items:start;grid-template-columns:auto auto;justify-content:space-between;align-items:center}
+.stub::before,.stub::after{display:none}.code{font-size:26px}}
+@media(prefers-reduced-motion:no-preference){.t{animation:in .25s ease both}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+</style>
+</head>
+<body>
+<header class="top band"><div class="wrap">
+  <h1>Olcsó repülőjegyek Brassóból és környékéről</h1>
+  <p class="sub" id="upd">Árak betöltése…</p>
+  <div class="figs" id="figs"></div>
+</div></header>
+<main class="band"><div class="wrap">
+  <div class="ctrl">
+    <div class="seg" role="group" aria-label="Rendezés">
+      <button id="byP" aria-pressed="true">Ár szerint</button>
+      <button id="byD" aria-pressed="false">Dátum szerint</button>
+    </div>
+    <label class="tg"><input type="checkbox" id="onlyDeal"> Csak az előnyösek</label>
+    <input type="search" id="q" placeholder="Keresés: város, reptér…" aria-label="Keresés">
+    <div class="chips" id="chips" role="group" aria-label="Figyelés"></div>
+  </div>
+  <div id="out"><div class="note">Árak betöltése…</div></div>
+  <p class="foot">Az árak 1 felnőttre, kézipoggyásszal értendők. Az Aviasales árai mások kereséseiből származnak, és pár naposak is lehetnek, ezért foglalás előtt mindig ellenőrizd a linken. A szálláslinkek az oda-vissza út dátumaira és 2 felnőttre előre kitöltött kereséseket nyitnak meg, az aktuális árakat ott látod. Az adatokat a figyelő program frissíti.</p>
+</div></main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const st = {sort:"p", deal:false, q:"", w:"*"};
+let data = null;
+try { const s = JSON.parse(localStorage.getItem("fw-ui") || "{}"); Object.assign(st, s); } catch (e) {}
+const save = () => { try { localStorage.setItem("fw-ui", JSON.stringify(st)); } catch (e) {} };
+
+const toDate = s => { const [y,m,d] = String(s).slice(0,10).split("-").map(Number); return new Date(y, m-1, d); };
+const fDay = s => toDate(s).toLocaleDateString("hu-HU", {month:"short", day:"numeric", weekday:"short"});
+const fMonth = s => toDate(s).toLocaleDateString("hu-HU", {year:"numeric", month:"long"});
+let money = v => String(v);
+const nights = (a, b) => Math.round((toDate(b) - toDate(a)) / 864e5);
+
+function stays(f) {
+  const ls = (Array.isArray(f.stays) ? f.stays : []).filter(s => /^https:\/\//.test(s.u || ""));
+  if (!f.ret || !ls.length) return "";
+  return `<div class="stay"><b>Szállás ${nights(f.dep, f.ret)} éjre:</b>` +
+    ls.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)} ↗</a>`).join("") + `</div>`;
+}
+
+function render() {
+  $("byP").setAttribute("aria-pressed", st.sort === "p");
+  $("byD").setAttribute("aria-pressed", st.sort === "d");
+  $("onlyDeal").checked = st.deal;
+  $("q").value = st.q;
+  if (!data) return;
+  const ws = Array.isArray(data.watches) ? data.watches : [];
+  $("chips").innerHTML = [{name:"*"}, ...ws].map(w =>
+    `<button data-w="${esc(w.name)}" aria-pressed="${st.w === w.name}">${w.name === "*" ? "Mind" : esc(w.name)}</button>`).join("");
+  const q = st.q.trim().toLowerCase();
+  let rows = (Array.isArray(data.fares) ? data.fares : []).filter(f =>
+    (st.w === "*" || f.w === st.w) && (!st.deal || f.why) &&
+    (!q || [f.o, f.on, f.d, f.dn, f.fl].join(" ").toLowerCase().includes(q)));
+  rows.sort(st.sort === "p" ? (a,b) => a.p - b.p || String(a.dep).localeCompare(b.dep)
+                            : (a,b) => String(a.dep).localeCompare(b.dep) || a.p - b.p);
+  if (!rows.length) { $("out").innerHTML = `<div class="note">Nincs a szűrésnek megfelelő jegy.</div>`; return; }
+  let html = "", lastM = "";
+  for (const f of rows.slice(0, 400)) {
+    if (st.sort === "d") { const m = fMonth(f.dep); if (m !== lastM) { html += `<h2 class="month">${esc(m)}</h2>`; lastM = m; } }
+    const link = /^https:\/\//.test(f.link || "") ? f.link : "";
+    const when = f.ret ? `${fDay(f.dep)} → ${fDay(f.ret)} · ${nights(f.dep, f.ret)} éj` : `${fDay(f.dep)} · csak oda`;
+    html += `<article class="t${f.why ? " deal" : ""}"><div class="main">
+      <div class="route"><span class="pt"><span class="code">${esc(f.o)}</span><small>${esc(f.on || f.o)}</small></span><span class="arr">→</span><span class="pt"><span class="code">${esc(f.d)}</span><small>${esc(f.dn)}</small></span></div>
+      <div class="meta"><span class="when">${esc(when)}</span>${f.fl ? `<span>${esc(f.fl)}</span>` : ""}<span>${f.src === "ryanair" ? "Ryanair" : "Aviasales"}</span>${st.w === "*" ? `<span>${esc(f.w)}</span>` : ""}</div>
+      </div><div class="stub">
+      <span class="price">${esc(money(f.p))}</span>
+      ${f.why ? `<span class="stamp">${esc(f.why)}</span>` : (f.low < f.p ? `<span class="low">eddigi min. ${esc(money(f.low))}</span>` : "")}
+      ${link ? `<a class="book" href="${esc(link)}" target="_blank" rel="noopener">Foglalás ↗</a>` : ""}
+    </div>${stays(f)}</article>`;
+  }
+  $("out").innerHTML = (st.sort === "d" ? "" : `<div class="list">`) + html + (st.sort === "d" ? "" : `</div>`);
+}
+
+function show(d) {
+  data = d;
+  const cur = /^[A-Z]{3}$/.test(d.currency || "") ? d.currency : "EUR";
+  const nf = new Intl.NumberFormat("hu-HU", {style:"currency", currency:cur, maximumFractionDigits: cur === "HUF" ? 0 : 2});
+  money = v => nf.format(Number(v) || 0);
+  const fares = Array.isArray(d.fares) ? d.fares : [];
+  const upd = d.updated ? new Date(d.updated).toLocaleString("hu-HU", {month:"long", day:"numeric", hour:"2-digit", minute:"2-digit"}) : "–";
+  $("upd").textContent = `Utolsó frissítés: ${upd} · ${fares.length} jegy`;
+  const best = fares.reduce((a, f) => !a || f.p < a.p ? f : a, null);
+  const bestRt = fares.filter(f => f.ret).reduce((a, f) => !a || f.p < a.p ? f : a, null);
+  const deals = fares.filter(f => f.why).length;
+  const fig = (v, l) => `<div class="fig2"><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
+  $("figs").innerHTML =
+    (best ? fig(money(best.p), `legolcsóbb: ${best.on || best.o} → ${best.dn}, ${fDay(best.dep)}`) : "") +
+    (bestRt ? fig(money(bestRt.p), `oda-vissza: ${bestRt.on || bestRt.o} → ${bestRt.dn}`) : "") +
+    fig(String(deals), "előnyös ajánlat most");
+  if (!["*", ...(d.watches || []).map(w => w.name)].includes(st.w)) st.w = "*";
+  render();
+}
+
+$("byP").onclick = () => { st.sort = "p"; save(); render(); };
+$("byD").onclick = () => { st.sort = "d"; save(); render(); };
+$("onlyDeal").onchange = e => { st.deal = e.target.checked; save(); render(); };
+let qt; $("q").oninput = e => { clearTimeout(qt); qt = setTimeout(() => { st.q = e.target.value; save(); render(); }, 150); };
+$("chips").onclick = e => { const b = e.target.closest("button[data-w]"); if (!b) return; st.w = b.dataset.w; save(); render(); };
+render();
+
+fetch("export.json", {cache: "no-store"})
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(show)
+  .catch(() => { $("upd").textContent = ""; $("out").innerHTML = `<div class="note">Még nincs feltöltött árlista, vagy nem tölthető be.</div>`; });
+}
+</script>
+</body>
+</html>

@@ -80,7 +80,8 @@ label.tg input{width:20px;height:20px;accent-color:var(--deal)}
 .foot{color:var(--muted);font-size:14px;margin-top:28px}
 @media(max-width:600px){.t{grid-template-columns:1fr}.stub{border-left:0;border-top:2px dashed var(--line);justify-items:start;grid-template-columns:auto auto;justify-content:space-between;align-items:center}
 .stub::before,.stub::after{display:none}.code{font-size:26px}}
-@media(prefers-reduced-motion:no-preference){.t{animation:in .25s ease both}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+.more{display:block;margin:16px auto 0;font:600 16px Barlow,sans-serif;min-height:46px;padding:0 24px;border-radius:999px;border:0;background:var(--sky);color:#fff;cursor:pointer}
+@media(prefers-reduced-motion:no-preference){.seg button,.chips button{transition:background .15s}}
 </style>
 </head>
 <body>
@@ -109,17 +110,17 @@ label.tg input{width:20px;height:20px;accent-color:var(--deal)}
   </div>
   <p class="count" id="count"></p>
   <div id="out"><div class="note">Árak betöltése…</div></div>
-  <p class="foot">Az árak 1 felnőttre, kézipoggyásszal értendők. Az Aviasales árai mások kereséseiből származnak, és pár naposak is lehetnek, ezért foglalás előtt mindig ellenőrizd a linken. A szálláslinkek az oda-vissza út dátumaira és 2 felnőttre előre kitöltött kereséseket nyitnak meg, az aktuális árakat ott látod. Az adatokat a figyelő program frissíti.</p>
+  <p class="foot">Az árak 1 felnőttre, kézipoggyásszal értendők. Az Aviasales árai mások kereséseiből származnak, és pár naposak is lehetnek, ezért foglalás előtt mindig ellenőrizd a linken. A szálláslinkek az oda-vissza út dátumaira és 2 felnőttre előre kitöltött kereséseket nyitnak meg, az aktuális árakat ott látod. A motorbérlés gombok a célváros kölcsönzőit mutatják a Google Térképen (árak és értékelések ott). Az adatokat a figyelő program frissíti.</p>
 </div></main>
 <script>
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const st = {sort:"p", deal:false, q:"", w:"*", trip:"*", month:"*", maxp:0, orig:"*"};
-let priceCap = 0;
+let priceCap = 0, shown = 100;
 let data = null;
 try { const s = JSON.parse(localStorage.getItem("fw-ui") || "{}"); Object.assign(st, s); } catch (e) {}
-const save = () => { try { localStorage.setItem("fw-ui", JSON.stringify(st)); } catch (e) {} };
+const save = () => { shown = 100; try { localStorage.setItem("fw-ui", JSON.stringify(st)); } catch (e) {} };
 
 const toDate = s => { const [y,m,d] = String(s).slice(0,10).split("-").map(Number); return new Date(y, m-1, d); };
 const fDay = s => toDate(s).toLocaleDateString("hu-HU", {month:"short", day:"numeric", weekday:"short"});
@@ -139,6 +140,18 @@ function stays(f) {
   if (!f.ret || !ls.length) return "";
   return `<div class="stay"><b>Szállás ${nights(f.dep, f.ret)} éjre:</b>` +
     ls.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)} ↗</a>`).join("") + `</div>`;
+}
+
+// Motor- és robogóbérlés a célállomáson: Google Térkép és Google keresés
+function moto(f) {
+  const city = String(f.dn || f.d).replace(/\s*\(.*\)\s*$/, "").trim();
+  if (!city) return "";
+  const map = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(`motorbike scooter rental ${city}`);
+  const web = "https://www.google.com/search?q=" + encodeURIComponent(`cheap motorbike scooter rental ${city}` +
+    (f.ret ? ` ${f.dep} ${f.ret}` : ""));
+  return `<div class="stay"><b>Motorbérlés:</b>` +
+    `<a href="${esc(map)}" target="_blank" rel="noopener">Kölcsönzők a térképen – ${esc(city)} ↗</a>` +
+    `<a href="${esc(web)}" target="_blank" rel="noopener">Olcsó ajánlatok keresése ↗</a></div>`;
 }
 
 function render() {
@@ -168,7 +181,7 @@ function render() {
   $("count").textContent = `${rows.length} jegy a szűrés alapján`;
   if (!rows.length) { $("out").innerHTML = `<div class="note">Nincs a szűrésnek megfelelő jegy.</div>`; return; }
   let html = "", lastM = "";
-  for (const f of rows.slice(0, 400)) {
+  for (const f of rows.slice(0, shown)) {
     if (st.sort === "d") { const m = fMonth(f.dep); if (m !== lastM) { html += `<h2 class="month">${esc(m)}</h2>`; lastM = m; } }
     const link = /^https:\/\//.test(f.link || "") ? f.link : "";
     const when = f.ret ? `${fDay(f.dep)} → ${fDay(f.ret)} · ${nights(f.dep, f.ret)} éj` : `${fDay(f.dep)} · csak oda`;
@@ -179,9 +192,10 @@ function render() {
       <span class="price">${esc(money(f.p))}</span>
       ${f.why ? `<span class="stamp">${esc(f.why)}</span>` : (f.low < f.p ? `<span class="low">eddigi min. ${esc(money(f.low))}</span>` : "")}
       ${link ? `<a class="book" href="${esc(link)}" target="_blank" rel="noopener">Foglalás ↗</a>` : ""}
-    </div>${stays(f)}</article>`;
+    </div>${stays(f)}${moto(f)}</article>`;
   }
-  $("out").innerHTML = (st.sort === "d" ? "" : `<div class="list">`) + html + (st.sort === "d" ? "" : `</div>`);
+  const more = rows.length > shown ? `<button class="more" id="more">Még ${Math.min(100, rows.length - shown)} jegy (${rows.length - shown} van még)</button>` : "";
+  $("out").innerHTML = (st.sort === "d" ? "" : `<div class="list">`) + html + (st.sort === "d" ? "" : `</div>`) + more;
 }
 
 function show(d) {
@@ -225,6 +239,7 @@ document.querySelector("[data-t]").parentElement.onclick = e => { const b = e.ta
 $("orig").onchange = e => { st.orig = e.target.value; save(); render(); };
 $("month").onchange = e => { st.month = e.target.value; save(); render(); };
 $("maxp").oninput = e => { const v = Number(e.target.value); st.maxp = v >= priceCap ? 0 : v; save(); render(); };
+$("out").onclick = e => { if (e.target.id === "more") { shown += 100; render(); } };
 $("chips").onclick = e => { const b = e.target.closest("button[data-w]"); if (!b) return; st.w = b.dataset.w; save(); render(); };
 render();
 

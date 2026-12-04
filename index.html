@@ -83,7 +83,7 @@ label.tg input{width:20px;height:20px;accent-color:var(--deal)}
 </head>
 <body>
 <header class="top band"><div class="wrap">
-  <h1>Olcsó repülőjegyek Brassóból és környékéről</h1>
+  <h1>Olcsó repülőjegyek Romániából</h1>
   <p class="sub" id="upd">Árak betöltése…</p>
   <div class="figs" id="figs"></div>
 </div></header>
@@ -99,6 +99,7 @@ label.tg input{width:20px;height:20px;accent-color:var(--deal)}
       <div class="seg" role="group" aria-label="Út típusa">
         <button data-t="*">Mind</button><button data-t="ow">Csak oda</button><button data-t="rt">Oda-vissza</button>
       </div>
+      <select id="orig" aria-label="Indulás"><option value="*">Minden reptérről</option></select>
       <select id="month" aria-label="Hónap"><option value="*">Minden hónap</option></select>
       <label class="pr">Max. ár <input type="range" id="maxp" min="0" max="100" step="1"><output id="maxpv"></output></label>
     </div>
@@ -112,7 +113,7 @@ label.tg input{width:20px;height:20px;accent-color:var(--deal)}
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const st = {sort:"p", deal:false, q:"", w:"*", trip:"*", month:"*", maxp:0};
+const st = {sort:"p", deal:false, q:"", w:"*", trip:"*", month:"*", maxp:0, orig:"*"};
 let priceCap = 0;
 let data = null;
 try { const s = JSON.parse(localStorage.getItem("fw-ui") || "{}"); Object.assign(st, s); } catch (e) {}
@@ -138,6 +139,7 @@ function render() {
   $("q").value = st.q;
   for (const b of document.querySelectorAll("[data-t]")) b.setAttribute("aria-pressed", b.dataset.t === st.trip);
   $("month").value = st.month;
+  $("orig").value = st.orig;
   $("maxp").value = st.maxp || priceCap;
   $("maxpv").textContent = st.maxp ? `${money(st.maxp)}-ig` : "bármennyi";
   if (!data) return;
@@ -148,6 +150,7 @@ function render() {
   let rows = (Array.isArray(data.fares) ? data.fares : []).filter(f =>
     (st.w === "*" || f.w === st.w) && (!st.deal || f.why) &&
     (st.trip === "*" || (st.trip === "rt") === !!f.ret) &&
+    (st.orig === "*" || f.o === st.orig) &&
     (st.month === "*" || String(f.dep).slice(0, 7) === st.month) &&
     (!st.maxp || f.p <= st.maxp) &&
     (!q || [f.o, f.on, f.d, f.dn, f.fl].join(" ").toLowerCase().includes(q)));
@@ -193,6 +196,12 @@ function show(d) {
   $("month").innerHTML = `<option value="*">Minden hónap</option>` +
     months.map(m => `<option value="${esc(m)}">${esc(fMonth(m + "-01"))}</option>`).join("");
   if (!months.includes(st.month)) st.month = "*";
+  const origs = new Map();
+  for (const f of fares) { const n = origs.get(f.o) || {name: f.on || f.o, n: 0}; n.n++; origs.set(f.o, n); }
+  const ol = [...origs].sort((a, b) => a[1].name.localeCompare(b[1].name, "hu"));
+  $("orig").innerHTML = `<option value="*">Minden reptérről</option>` +
+    ol.map(([c, o]) => `<option value="${esc(c)}">${esc(o.name)} (${esc(c)}) · ${o.n}</option>`).join("");
+  if (!origs.has(st.orig)) st.orig = "*";
   priceCap = Math.ceil(Math.max(0, ...fares.map(f => Number(f.p) || 0)));
   $("maxp").max = priceCap;
   if (st.maxp >= priceCap) st.maxp = 0;
@@ -204,6 +213,7 @@ $("byD").onclick = () => { st.sort = "d"; save(); render(); };
 $("onlyDeal").onchange = e => { st.deal = e.target.checked; save(); render(); };
 let qt; $("q").oninput = e => { clearTimeout(qt); qt = setTimeout(() => { st.q = e.target.value; save(); render(); }, 150); };
 document.querySelector("[data-t]").parentElement.onclick = e => { const b = e.target.closest("[data-t]"); if (!b) return; st.trip = b.dataset.t; save(); render(); };
+$("orig").onchange = e => { st.orig = e.target.value; save(); render(); };
 $("month").onchange = e => { st.month = e.target.value; save(); render(); };
 $("maxp").oninput = e => { const v = Number(e.target.value); st.maxp = v >= priceCap ? 0 : v; save(); render(); };
 $("chips").onclick = e => { const b = e.target.closest("button[data-w]"); if (!b) return; st.w = b.dataset.w; save(); render(); };
